@@ -52,3 +52,11 @@ python3 guard.py --intent-json '{"destination":"G...","amount":"10","asset":"XLM
 ## License
 
 MIT
+
+## Demo
+![Terminal demo](DEMO.gif)
+
+## Milestones
+1. Local CLI/Library & Refusal Memory — Done, 19/19 tests with stellar-sdk.
+2. Soroban authEntry XDR Inspection — Done locally; Testnet Hash Proof — pending.
+3. MCP Server Integration for Autonomous Agents — wrapper done, buyer validation pending.
