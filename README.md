@@ -44,9 +44,7 @@ python3 guard.py --intent-json '{"destination":"G...","amount":"10","asset":"XLM
 ## Honest status
 
 - Working now: local CLI/library policy check, structured JSON reason codes, canonical stroops, refusal memory with scope/provenance, hash chain, payload-mutation check. Local policy-checking prototype only; not enforced wallet blocking.
-- Not yet: on-chain testnet transaction hash (needs account owner's
-  approval to create/sign a testnet-only tx), issued-asset issuer
-  decode, Soroban contract version, x402/MPP integration.
+- Testnet tx hash done (below). Not yet: issued-asset issuer decode beyond USDC allowlist, live JS/facilitator integration.
 - No mainnet, no custody, no signing by the agent — by design.
 
 ## License
