@@ -1,3 +1,11 @@
+## Start here
+| Role | Go to |
+|---|---|
+| Engineers | guard.py |
+| Finance/CVA leads | examples/SAMPLE_READINESS_REPORT.md |
+| Buyers | OFFER.md |
+| Reviewers | DATA_HANDLING.md |
+
 # Stellar Root Guard
 
 **Agents that remember why they said no — for Stellar payments.**
