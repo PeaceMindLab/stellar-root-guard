@@ -58,5 +58,23 @@ MIT
 
 ## Milestones
 1. Local CLI/Library & Refusal Memory — Done, 19/19 tests with stellar-sdk.
-2. Soroban authEntry XDR Inspection — Done locally; Testnet Hash Proof — pending.
+2. Soroban authEntry XDR Inspection — Done locally; Testnet Hash Proof — Done.
 3. MCP Server Integration for Autonomous Agents — wrapper done, buyer validation pending.
+
+## Drop-in integration (pre-sign middleware, not a wallet/facilitator)
+```python
+from guard import verify_stellar_x402_intent
+# 1) your existing x402 client receives HTTP 402 challenge + auth-entry XDR
+verdict = verify_stellar_x402_intent(challenge, auth_entry_xdr, refusals, cap_usdc="1")
+if verdict["exit_code"] != 0:
+    raise SystemExit(f"BLOCKED {verdict['reason_codes']}: {verdict['explanation']}")
+# 2) only now call your existing @x402/stellar / OpenZeppelin facilitator / wallet signer
+# sign_and_submit_with_existing_stack(challenge, auth_entry_xdr)
+```
+MCP: `mcp_tool.py` exposes `verify_stellar_x402_intent` tool schema + stdio JSON-lines.
+Positioning: missing policy layer, composable with any Stellar wallet/facilitator/agent.
+
+## Testnet proof
+- Tx hash: 33fdb06a0d8eceba87833beafefd8b66cb1bf8564087258ad0258fa75c55cb1a
+- Explorer: https://stellar.expert/explorer/testnet/tx/33fdb06a0d8eceba87833beafefd8b66cb1bf8564087258ad0258fa75c55cb1a
+- 1 testnet XLM, memo root-guard-proof, Friendbot-funded fresh testnet accounts. No mainnet.
