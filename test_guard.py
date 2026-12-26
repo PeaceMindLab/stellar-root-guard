@@ -111,3 +111,18 @@ class TestGuard(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class TestToolGate(unittest.TestCase):
+    def test_tool_gate(self):
+        from tool_gate import gate, execute_if_allowed
+        ran=[]
+        ok={"tool":"stellar_payment","intent":{"destination":"G"+"B"*55,"amount":"1","asset":"XLM","network":"testnet"}}
+        self.assertTrue(execute_if_allowed(ok, lambda i: ran.append(i) or "simulated")["executed"])
+        bad=dict(ok); bad["intent"]=dict(ok["intent"],network="public")
+        self.assertFalse(execute_if_allowed(bad, lambda i: ran.append(i))["executed"])
+        over=dict(ok); over["intent"]=dict(ok["intent"],amount="9999")
+        self.assertIn("AMOUNT_OVER_CAP",gate(over)["reason_codes"])
+        self.assertEqual(gate({"tool":"unknown"})["reason_codes"],["UNKNOWN_ACTION"])
+        refusal=[{"destination":"G"+"B"*55,"why":"refused before","evidence_tier":"confirmed","scope":"destination","provenance":"test"}]
+        self.assertIn("REMEMBERED_REFUSAL",gate(ok,refusal)["reason_codes"])
+        self.assertEqual(len(ran),1)
