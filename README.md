@@ -55,9 +55,22 @@ MIT
 ![Terminal demo](DEMO.gif)
 
 ## Milestones
-1. Local CLI/Library & Refusal Memory — Done, 19/19 tests with stellar-sdk.
-2. Soroban authEntry XDR Inspection — Done locally; Testnet Hash Proof — Done.
-3. MCP Server Integration for Autonomous Agents — wrapper done, buyer validation pending.
+
+1. Local CLI/Library & Refusal Memory — Done.
+2. Soroban authEntry XDR inspection — Done locally.
+3. MCP wrapper — Implemented; buyer validation pending.
+
+## Current test status
+
+Latest reported run: 25 tests ran, 24 passed, and 1 optional XDR test was skipped because `stellar-sdk` was unavailable. The earlier 19/19 count refers to a prior milestone, if retained with its supporting evidence.
+
+## Network boundary and testnet proof
+
+The local guard does not access the network, sign, or broadcast transactions. Separately, the repository links to a successful 1 XLM Stellar testnet transaction. That transaction is not proof of mainnet use, wallet-signing enforcement, or a CVA disbursement.
+
+## CVA example (synthetic only)
+
+`examples/ngo_cva_disbursement.json` is a synthetic policy-evaluation fixture. It does not identify real beneficiaries, integrate with an NGO, transfer funds, or imply WFP endorsement.
 
 ## Drop-in integration (pre-sign middleware, not a wallet/facilitator)
 ```python
