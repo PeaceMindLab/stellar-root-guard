@@ -126,3 +126,52 @@ class TestToolGate(unittest.TestCase):
         refusal=[{"destination":"G"+"B"*55,"why":"refused before","evidence_tier":"confirmed","scope":"destination","provenance":"test"}]
         self.assertIn("REMEMBERED_REFUSAL",gate(ok,refusal)["reason_codes"])
         self.assertEqual(len(ran),1)
+
+class TestCVAPolicy(unittest.TestCase):
+    def setUp(self):
+        import json, os
+        path=os.path.join(os.path.dirname(__file__),"examples","ngo_cva_disbursement.json")
+        with open(path,encoding="utf-8") as f: self.example=json.load(f)
+
+    def test_authorized_vendor_purchase_order_allows(self):
+        from guard import evaluate_cva
+        v=evaluate_cva(self.example)
+        self.assertEqual(v["decision"],"allow")
+        self.assertEqual(v["exit_code"],0)
+        self.assertEqual(v["reason_codes"],[])
+
+    def test_over_cap_unapproved_vendor_blocks_with_refusal_record(self):
+        from guard import evaluate_cva
+        p=__import__("copy").deepcopy(self.example)
+        p["payload"]["amount"]="900.00"
+        p["payload"]["vendor_id"]="VENDOR-UNAPPROVED-999"
+        v=evaluate_cva(p)
+        self.assertEqual(v["decision"],"block")
+        self.assertEqual(v["exit_code"],2)
+        self.assertEqual(v["reason_codes"],["AMOUNT_OVER_CAP","VENDOR_NOT_ALLOWLISTED"])
+        self.assertEqual(v["refusal_memory_entry"]["reason_codes"],v["reason_codes"])
+        self.assertEqual(len(v["refusal_memory_entry"]["hash"]),64)
+        self.assertEqual(v["persistence"],"emitted record only; not written to durable storage")
+
+    def test_unknown_cva_field_fails_closed(self):
+        from guard import evaluate_cva
+        p=__import__("copy").deepcopy(self.example)
+        p["payload"]["unreviewed_override"]=True
+        v=evaluate_cva(p)
+        self.assertEqual(v["decision"],"block")
+        self.assertIn("UNKNOWN_FIELD",v["reason_codes"])
+
+    def test_unapproved_recipient_blocks(self):
+        from guard import evaluate_cva
+        p=__import__("copy").deepcopy(self.example)
+        p["payload"]["recipient_id"]="RECIPIENT-NOT-APPROVED"
+        v=evaluate_cva(p)
+        self.assertIn("RECIPIENT_NOT_ALLOWLISTED",v["reason_codes"])
+
+    def test_malformed_allowlist_fails_closed_without_crashing(self):
+        from guard import evaluate_cva
+        p=__import__("copy").deepcopy(self.example)
+        p["policy"]["approved_vendor_ids"]="not-a-list"
+        v=evaluate_cva(p)
+        self.assertEqual(v["decision"],"block")
+        self.assertIn("INVALID_POLICY",v["reason_codes"])

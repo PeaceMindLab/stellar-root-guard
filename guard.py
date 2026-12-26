@@ -152,6 +152,81 @@ def verify_stellar_x402_intent(challenge,auth_entry_xdr=None,refusals=None,cap_u
     decision="block" if codes else "allow"
     return {"decision":decision,"exit_code":0 if decision=="allow" else 2,"reason_codes":codes,"reasons":reasons,"explanation":"; ".join(reasons) if reasons else "x402 challenge and auth-entry match local policy; unsigned only.","canonical":canonical,"root_hash":root,"signing":"never by agent; local policy check only"}
 
+def evaluate_cva(payload):
+    """Local, non-crypto CVA/vendor-order policy example; emits a deterministic refusal record."""
+    top_fields={"policy","payload","refusals"}
+    policy_fields={"program_id","currency","max_amount","approved_vendor_ids","approved_recipient_ids"}
+    payload_fields={"type","purchase_order_id","program_id","recipient_id","vendor_id","amount","currency","purpose_code"}
+    refusal_fields={"entity_type","entity_id","why","evidence_tier","provenance"}
+    codes=[]; reasons=[]
+    def fail(code,reason):
+        if code not in codes:
+            codes.append(code); reasons.append(reason)
+    if not isinstance(payload,dict):
+        payload={}; fail("MALFORMED_INPUT","input must be a JSON object")
+    if _contains_secret(payload):
+        return {"decision":"block","exit_code":2,"reason_codes":["SECRET_SHAPED_INPUT"],"reasons":["secret-shaped input rejected; never paste keys or credentials"],"refusal_memory_entry":None}
+    unknown=sorted(set(payload)-top_fields)
+    if unknown: fail("UNKNOWN_FIELD","unknown top-level field(s): "+", ".join(unknown))
+    policy=payload.get("policy"); intent=payload.get("payload"); refusals=payload.get("refusals",[])
+    if not isinstance(policy,dict): policy={}; fail("INVALID_POLICY","policy must be a JSON object")
+    if not isinstance(intent,dict): intent={}; fail("MALFORMED_PAYLOAD","payload must be a JSON object")
+    if not isinstance(refusals,list): refusals=[]; fail("INVALID_REFUSALS","refusals must be a JSON array")
+    extra_policy=sorted(set(policy)-policy_fields)
+    extra_payload=sorted(set(intent)-payload_fields)
+    if extra_policy or extra_payload:
+        fields=["policy."+x for x in extra_policy]+["payload."+x for x in extra_payload]
+        fail("UNKNOWN_FIELD","unknown field(s): "+", ".join(fields))
+    for i,entry in enumerate(refusals):
+        if not isinstance(entry,dict) or set(entry)-refusal_fields:
+            fail("UNKNOWN_FIELD",f"unknown or malformed refusal field(s) at refusals[{i}]")
+    for key in ("program_id","currency","max_amount","approved_vendor_ids","approved_recipient_ids"):
+        if key not in policy: fail("INVALID_POLICY",f"policy.{key} is required")
+    for key in ("purchase_order_id","program_id","recipient_id","vendor_id","amount","currency"):
+        if key not in intent: fail("MALFORMED_PAYLOAD",f"payload.{key} is required")
+    for key in ("approved_vendor_ids","approved_recipient_ids"):
+        if key in policy and (not isinstance(policy[key],list) or any(not isinstance(v,str) for v in policy[key])):
+            fail("INVALID_POLICY",f"policy.{key} must be an array of strings")
+    currency=policy.get("currency")
+    if not isinstance(currency,str) or not currency:
+        fail("INVALID_POLICY","policy.currency must be a non-empty string")
+    if intent.get("currency")!=currency:
+        fail("CURRENCY_MISMATCH","payload currency does not match policy currency")
+    if intent.get("program_id")!=policy.get("program_id"):
+        fail("PROGRAM_MISMATCH","payload program_id does not match policy program_id")
+    try:
+        amount=Decimal(str(intent.get("amount","")))
+        cap=Decimal(str(policy.get("max_amount","")))
+        if not amount.is_finite() or not cap.is_finite() or amount<=0 or cap<=0:
+            raise InvalidOperation
+        if amount.as_tuple().exponent < -2 or cap.as_tuple().exponent < -2:
+            fail("AMOUNT_PRECISION","amount and cap may have at most 2 decimal places")
+        if amount>cap: fail("AMOUNT_OVER_CAP",f"amount {format(amount,'f')} exceeds cap {format(cap,'f')} {currency}")
+    except (InvalidOperation,ValueError):
+        fail("AMOUNT_MALFORMED","amount and policy cap must be positive decimal values")
+    approved_vendors=policy.get("approved_vendor_ids") if isinstance(policy.get("approved_vendor_ids"),list) else []
+    approved_recipients=policy.get("approved_recipient_ids") if isinstance(policy.get("approved_recipient_ids"),list) else []
+    if not isinstance(intent.get("vendor_id"),str) or intent.get("vendor_id") not in approved_vendors:
+        fail("VENDOR_NOT_ALLOWLISTED","vendor_id is not in the approved vendor allowlist")
+    if not isinstance(intent.get("recipient_id"),str) or intent.get("recipient_id") not in approved_recipients:
+        fail("RECIPIENT_NOT_ALLOWLISTED","recipient_id is not in the approved recipient allowlist")
+    matched=[]
+    for entry in refusals:
+        if isinstance(entry,dict) and entry.get("entity_type") in ("vendor","recipient"):
+            field="vendor_id" if entry["entity_type"]=="vendor" else "recipient_id"
+            if entry.get("entity_id")==intent.get(field):
+                matched.append(entry)
+    if matched: fail("REMEMBERED_REFUSAL","payload matches a locally supplied refusal-memory entry")
+    canonical=json.dumps(payload,sort_keys=True,separators=(",",":"),ensure_ascii=False)
+    intent_hash=hashlib.sha256(canonical.encode()).hexdigest()
+    decision="block" if codes else "allow"
+    refusal_entry=None
+    if codes:
+        body={"intent_hash":intent_hash,"decision":"block","reason_codes":codes,"vendor_id":intent.get("vendor_id"),"recipient_id":intent.get("recipient_id"),"provenance":"local deterministic CVA policy check"}
+        refusal_entry={**body,"prev_hash":"GENESIS"}
+        refusal_entry["hash"]=hashlib.sha256(json.dumps(refusal_entry,sort_keys=True,separators=(",",":"),ensure_ascii=False).encode()).hexdigest()
+    return {"decision":decision,"exit_code":0 if decision=="allow" else 2,"reason_codes":codes,"reasons":reasons,"intent_hash":intent_hash,"refusal_memory_entry":refusal_entry,"persistence":"emitted record only; not written to durable storage"}
+
 def demo():
     memory=RefusalMemory(); memory.remember_refusal("G"+"A"*55,"phishing recovery lure, refused 2026-12-26",provenance="synthetic demo")
     cases=[{"destination":"G"+"B"*55,"amount":"10","asset":"XLM","network":"testnet","memo":"root-guard demo"},{"destination":"G"+"A"*55,"amount":"10","asset":"XLM","network":"testnet"},{"destination":"G"+"B"*55,"amount":"5000","asset":"XLM","network":"public"}]
@@ -164,10 +239,20 @@ def main(argv=None):
     p.add_argument("--cap-xlm",default="100")
     p.add_argument("--demo",action="store_true")
     p.add_argument("--x402-json",help="HTTP 402 challenge JSON")
+    p.add_argument("--cva-json",help="local CVA/vendor policy + payload JSON; use - to read stdin")
+    p.add_argument("--cva-summary",action="store_true",help="print compact CVA verdict JSON")
     p.add_argument("--auth-entry-xdr",help="base64 SorobanAuthorizationEntry XDR")
     p.add_argument("--cap-usdc",default="1")
     a=p.parse_args(argv)
     if a.demo: demo(); return 0
+    if a.cva_json is not None:
+        try:
+            raw=sys.stdin.read() if a.cva_json=="-" else a.cva_json
+            verdict=evaluate_cva(json.loads(raw))
+        except Exception as e:
+            verdict={"decision":"block","exit_code":2,"reason_codes":["MALFORMED_JSON"],"reasons":[str(e)],"refusal_memory_entry":None}
+        print(json.dumps(verdict,sort_keys=True,separators=(",",":" ) if a.cva_summary else None))
+        return verdict["exit_code"]
     if a.x402_json:
         try: verdict=verify_stellar_x402_intent(json.loads(a.x402_json),a.auth_entry_xdr,json.loads(a.refusals_json),cap_usdc=a.cap_usdc)
         except Exception as e: verdict={"decision":"block","exit_code":2,"reason_codes":["MALFORMED_JSON"],"reasons":[str(e)]}
