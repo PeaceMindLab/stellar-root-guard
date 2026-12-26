@@ -1,0 +1,54 @@
+# Stellar Root Guard
+
+**Agents that remember why they said no — for Stellar payments.**
+
+Stellar shipped agent payments in 2026. The missing piece is refusal
+memory: when an agent (or its human) blocks a phishing destination, an
+over-cap amount, or a mainnet surprise, the next agent session should
+inherit that *no* and *why* instead of re-approving it.
+
+Stellar Root Guard decodes a proposed Stellar payment intent, checks it
+against remembered refusals and hard rules, and emits an unsigned verdict
+bound to a root hash of the exact decoded payload.
+
+## Who it is for
+
+Builders giving AI agents Stellar wallets (x402 / MPP agent payments),
+and any human who wants a pre-sign decode before approving a payment.
+
+## What it does
+
+- Decodes: source, destination (G-address validation), amount (Decimal,
+  max 7 decimal places / stroops), asset, network + passphrase, memo
+  (28-byte Stellar text-memo limit).
+- Hard rules: testnet-only by default, amount cap, native XLM only in
+  this proof (issued assets blocked until issuer decode exists),
+  secret-shaped input (Stellar `S...` seeds, 64-hex keys) rejected and
+  never stored.
+- Refusal memory: hash-chained log of blocked destinations with why +
+  evidence tier. Tampering breaks the chain. Later sessions inherit it.
+- Root hash: SHA-256 of the canonical intent. Human signs only the exact
+  payload whose hash they reviewed. The agent never signs, never holds
+  keys, never touches the network in this proof.
+
+## How to run
+
+No dependencies. Python 3.10+.
+
+```bash
+python3 guard.py            # demo: ALLOW_UNSIGNED / BLOCK / BLOCK + chain check
+python3 -m unittest -v      # full test suite
+python3 guard.py --intent-json '{"destination":"G...","amount":"10","asset":"XLM","network":"testnet"}'
+```
+
+## Honest status
+
+- Working now: local CLI/library policy check, structured JSON reason codes, canonical stroops, refusal memory with scope/provenance, hash chain, payload-mutation check. Local policy-checking prototype only; not enforced wallet blocking.
+- Not yet: on-chain testnet transaction hash (needs account owner's
+  approval to create/sign a testnet-only tx), issued-asset issuer
+  decode, Soroban contract version, x402/MPP integration.
+- No mainnet, no custody, no signing by the agent — by design.
+
+## License
+
+MIT
