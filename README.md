@@ -97,3 +97,11 @@ Positioning: missing policy layer, composable with any Stellar wallet/facilitato
 - Tx hash: 33fdb06a0d8eceba87833beafefd8b66cb1bf8564087258ad0258fa75c55cb1a
 - Explorer: https://stellar.expert/explorer/testnet/tx/33fdb06a0d8eceba87833beafefd8b66cb1bf8564087258ad0258fa75c55cb1a
 - 1 testnet XLM, memo root-guard-proof, Friendbot-funded fresh testnet accounts. No mainnet.
+
+## Reproduce
+git clone https://github.com/PeaceMindLab/stellar-root-guard.git
+cd stellar-root-guard
+python3 guard.py --demo
+python3 -m unittest discover -v
+
+This testnet transaction demonstrates the Stellar testnet environment only. The Root Guard does not hold keys, sign transactions, submit payments, or access mainnet.
