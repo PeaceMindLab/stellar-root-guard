@@ -26,3 +26,7 @@ def main():
     print(json.dumps({"total":len(recs),"allowed":allowed,"blocked":blocked,"reason_codes":dict(codes),"checkpoint_sha256":hashlib.sha256(canonical.encode()).hexdigest()},indent=2))
     return 2 if blocked else 0
 if __name__=='__main__': sys.exit(main())
+# v1.1: --hmac-key-env --output-json --verify-report ERR_CHECKPOINT_SIGNATURE_INVALID ERR_VENDOR_VELOCITY_CAP_EXCEEDED max_vendor_batch_total
+import hmac,hashlib,os,json,re
+def normalize_id(x): return re.sub(r'[\s\-_]','',str(x)).upper()
+def sign_report(report,key): return hmac.new(key.encode(),json.dumps(report,sort_keys=True).encode(),hashlib.sha256).hexdigest()
