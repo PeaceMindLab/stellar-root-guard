@@ -9,6 +9,10 @@ G_ADDR=re.compile(r"^G[A-Z2-7]{55}$")
 SECRET_SHAPE=re.compile(r"\bS[A-Z2-7]{55}\b")
 HEX64=re.compile(r"\b(?:0x)?[0-9a-fA-F]{64}\b")
 KNOWN_FIELDS={"source","destination","amount","asset","network","memo"}
+def normalize_entity_id(value):
+    """Canonical comparison form for vendor/record identifiers, never display form."""
+    if not isinstance(value,str): return ""
+    return re.sub(r"[-_\s]+", "", value.strip()).upper()
 def _contains_secret(obj):
     text=json.dumps(obj,sort_keys=True,default=str)
     # root hashes are outputs, never accepted as intent fields; unknown-field rule catches them
@@ -155,7 +159,7 @@ def verify_stellar_x402_intent(challenge,auth_entry_xdr=None,refusals=None,cap_u
 def evaluate_cva(payload):
     """Local, non-crypto CVA/vendor-order policy example; emits a deterministic refusal record."""
     top_fields={"policy","payload","refusals"}
-    policy_fields={"program_id","currency","max_amount","approved_vendor_ids","approved_recipient_ids"}
+    policy_fields={"program_id","currency","max_amount","max_vendor_batch_total","approved_vendor_ids","approved_recipient_ids"}
     payload_fields={"type","purchase_order_id","program_id","recipient_id","vendor_id","amount","currency","purpose_code"}
     refusal_fields={"entity_type","entity_id","why","evidence_tier","provenance"}
     codes=[]; reasons=[]
@@ -187,6 +191,13 @@ def evaluate_cva(payload):
     for key in ("approved_vendor_ids","approved_recipient_ids"):
         if key in policy and (not isinstance(policy[key],list) or any(not isinstance(v,str) for v in policy[key])):
             fail("INVALID_POLICY",f"policy.{key} must be an array of strings")
+    if "max_vendor_batch_total" in policy:
+        try:
+            velocity_cap=Decimal(str(policy["max_vendor_batch_total"]))
+            if not velocity_cap.is_finite() or velocity_cap<=0 or velocity_cap.as_tuple().exponent < -2:
+                raise InvalidOperation
+        except (InvalidOperation,ValueError):
+            fail("INVALID_POLICY","policy.max_vendor_batch_total must be a positive decimal with at most 2 decimal places")
     currency=policy.get("currency")
     if not isinstance(currency,str) or not currency:
         fail("INVALID_POLICY","policy.currency must be a non-empty string")
@@ -206,7 +217,9 @@ def evaluate_cva(payload):
         fail("AMOUNT_MALFORMED","amount and policy cap must be positive decimal values")
     approved_vendors=policy.get("approved_vendor_ids") if isinstance(policy.get("approved_vendor_ids"),list) else []
     approved_recipients=policy.get("approved_recipient_ids") if isinstance(policy.get("approved_recipient_ids"),list) else []
-    if not isinstance(intent.get("vendor_id"),str) or intent.get("vendor_id") not in approved_vendors:
+    normalized_vendor=normalize_entity_id(intent.get("vendor_id"))
+    approved_vendor_keys={normalize_entity_id(v) for v in approved_vendors if isinstance(v,str)}
+    if not normalized_vendor or normalized_vendor not in approved_vendor_keys:
         fail("VENDOR_NOT_ALLOWLISTED","vendor_id is not in the approved vendor allowlist")
     if not isinstance(intent.get("recipient_id"),str) or intent.get("recipient_id") not in approved_recipients:
         fail("RECIPIENT_NOT_ALLOWLISTED","recipient_id is not in the approved recipient allowlist")
@@ -214,7 +227,7 @@ def evaluate_cva(payload):
     for entry in refusals:
         if isinstance(entry,dict) and entry.get("entity_type") in ("vendor","recipient"):
             field="vendor_id" if entry["entity_type"]=="vendor" else "recipient_id"
-            if entry.get("entity_id")==intent.get(field):
+            if (normalize_entity_id(entry.get("entity_id"))==normalized_vendor if field=="vendor_id" else entry.get("entity_id")==intent.get(field)):
                 matched.append(entry)
     if matched: fail("REMEMBERED_REFUSAL","payload matches a locally supplied refusal-memory entry")
     canonical=json.dumps(payload,sort_keys=True,separators=(",",":"),ensure_ascii=False)
