@@ -110,3 +110,5 @@ PYTHONPATH=. python3 -m src.cli generate-synthetic --rows 20 --output /tmp/input
 PYTHONPATH=. python3 -m src.cli preflight --input /tmp/input.json --policy examples/vendor_policy.json --mode vendor
 PYTHONPATH=. python3 -m src.cli reconcile-return --sent examples/sent.csv --returned examples/returned.csv --key payment_id
 Testnet date: 2026-12-26 UTC
+
+33 total tests (32 passed, 1 optional XDR skipped). v1.1 HMAC-SHA256 checkpoints, normalized IDs, velocity caps.
