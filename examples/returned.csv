@@ -1,0 +1,5 @@
+payment_id,amount,status
+P1,100.00,paid
+P2,50.00,failed
+P4,10.00,paid
+P5,20.00,paid

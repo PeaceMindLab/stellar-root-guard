@@ -1,0 +1,1 @@
+{"policy_version":"0.2.0","mode":"vendor","vendor_allowlist":["V1"],"approved_budget_refs":["PROG-2026-A"],"max_single_payout":"1000.00","max_vendor_batch_total":"5000.00","require_reviewed":true,"exception_days":30}
