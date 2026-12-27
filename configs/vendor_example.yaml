@@ -1,0 +1,10 @@
+policy_version: "0.2.0"
+mode: vendor
+currency: CAD
+vendor_allowlist: [V1, V2]
+approved_budget_refs: [PROG-2026-A]
+max_single_payout: "1000.00"
+max_vendor_batch_total: "5000.00"
+rolling_window: payment_cycle
+require_reviewed: true
+exception_days: 30

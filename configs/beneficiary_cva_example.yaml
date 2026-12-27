@@ -1,0 +1,12 @@
+policy_version: "0.2.0"
+mode: beneficiary_cva
+currency: CAD
+identity_field: household_id
+normalization_rules:
+  unicode_nfkc: true
+  casefold: true
+  trim_whitespace: true
+  remove_punctuation: false
+alias_map: {}
+exception_days: 30
+retention_days: 365
