@@ -105,3 +105,8 @@ python3 guard.py --demo
 python3 -m unittest discover -v
 
 This testnet transaction demonstrates the Stellar testnet environment only. The Root Guard does not hold keys, sign transactions, submit payments, or access mainnet.
+
+PYTHONPATH=. python3 -m src.cli generate-synthetic --rows 20 --output /tmp/input.json
+PYTHONPATH=. python3 -m src.cli preflight --input /tmp/input.json --policy examples/vendor_policy.json --mode vendor
+PYTHONPATH=. python3 -m src.cli reconcile-return --sent examples/sent.csv --returned examples/returned.csv --key payment_id
+Testnet date: 2026-12-26 UTC
