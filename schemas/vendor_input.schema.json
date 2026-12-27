@@ -1,0 +1,1 @@
+{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","required":["payment_id","vendor_id","amount","currency","budget_ref","reviewed"],"properties":{"payment_id":{"type":"string"},"vendor_id":{"type":"string"},"amount":{"type":["string","number"]},"currency":{"type":"string"},"budget_ref":{"type":"string"},"reviewed":{"type":"boolean"}}}

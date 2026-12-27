@@ -1,0 +1,1 @@
+{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","required":["payment_id","status","amount"],"properties":{"payment_id":{"type":"string"},"status":{"type":"string","enum":["paid","failed","returned","uncollected"]},"amount":{"type":["string","number"]},"recipient_reference":{"type":"string"}}}
