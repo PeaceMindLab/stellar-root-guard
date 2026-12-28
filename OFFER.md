@@ -3,7 +3,7 @@
 Two-week, fixed-scope review for teams operating cash and voucher assistance (CVA) payment workflows. PeaceMindLab maps one payout approval path, tests its rules with synthetic data, and delivers a prioritized control report. Introductory service, not a live payment product or compliance certification.
 
 ## Fixed fee
-C$500–C$1,000 CAD, quoted as one fixed amount before kickoff. Tax additional if applicable. Suggested: 50% to reserve start, 50% on report delivery.
+C$750 CAD, quoted as one fixed amount before kickoff. Tax additional if applicable. Suggested: 50% to reserve start, 50% on report delivery.
 
 ## Deliverables
 - One workflow map: batch preparation through review and release decision, including exception path.
