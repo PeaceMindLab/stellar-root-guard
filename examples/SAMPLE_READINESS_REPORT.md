@@ -1,12 +1,2 @@
-# Sample Readiness Report (Synthetic Only)
-Mock 2-week CVA Payment-Controls Readiness Review. Strictly synthetic, zero PII, zero live funds.
-
-Workflow: batch prep → allowlist/cap/duplicate check → approval → release decision → refusal log.
-Rules: approved vendors V1/V2, cap 1000, duplicate record ID blocked, missing approval blocked, prior refusal blocked.
-
-| Result | Count | Reason codes |
-|---|---:|---|
-| Allowed | 1 | — |
-| Blocked | 3 | AMOUNT_OVER_CAP, VENDOR_NOT_ALLOWLISTED, MISSING_APPROVAL, DUPLICATE_RECORD_ID, PRIOR_REFUSAL |
-
-Recommendations: enforce duplicate check before approval, bind verdict to exact payload hash, require second approver over cap, review refusal log weekly.
+# Sample Report — Synthetic Only
+1 ALLOW / 5 BLOCK / 6 checked. REC-001 ALLOW; REC-002 ERR_VENDOR_VELOCITY_CAP_EXCEEDED; REC-003 AMOUNT_OVER_CAP; REC-004 DUPLICATE_BATCH_ID+VENDOR_NOT_ALLOWLISTED; REC-004 DUPLICATE_BATCH_ID; REC-006 REMEMBERED_REFUSAL. Checkpoint befb6e9c4404c0a83f290c7ffe475d350283d32fa84f0ebed26b183d5276baf8. HMAC caveat: digest/key only, not truth/identity/funds blocked. No real data/PII/live funds.
