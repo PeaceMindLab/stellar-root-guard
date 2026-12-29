@@ -113,4 +113,4 @@ Testnet date: 2026-12-26 UTC
 
 33 total tests (32 passed, 1 optional XDR skipped). v1.1 HMAC-SHA256 checkpoints, normalized IDs, velocity caps.
 
-45 total tests (44 passed, 1 optional XDR skipped).
+60 tests discovered: 59 passed, 1 optional test skipped.
