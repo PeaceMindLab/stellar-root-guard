@@ -1,0 +1,65 @@
+{
+  "fixture_version": 1,
+  "policy": {
+    "program_id": "SYN-PROGRAM-01",
+    "currency": "CAD",
+    "approved_vendor_ids": ["VND1001"],
+    "approved_recipient_ids": ["SYN-RECIPIENT-01", "SYN-RECIPIENT-02"]
+  },
+  "cases": [
+    {
+      "name": "valid-payout",
+      "input": {
+        "vendorId": "VND-1001",
+        "recipientId": "SYN-RECIPIENT-01",
+        "currentRecordId": "SYN-PAY-003",
+        "previousRecordId": "SYN-PAY-002",
+        "previousVendorId": "VND-1001",
+        "previousRecipientId": "SYN-RECIPIENT-01",
+        "previousAmount": "0.00",
+        "currentAmount": "450.00",
+        "maxSingle": "500.00",
+        "maxCumulative": "750.00",
+        "priorRefusal": false
+      },
+      "expected_current_decision": "ALLOW",
+      "expected_current_codes": []
+    },
+    {
+      "name": "normalized-duplicate",
+      "input": {
+        "vendorId": "VND-1001",
+        "recipientId": "SYN-RECIPIENT-01",
+        "currentRecordId": "pay 010",
+        "previousRecordId": "PAY-010",
+        "previousVendorId": "VND-1001",
+        "previousRecipientId": "SYN-RECIPIENT-01",
+        "previousAmount": "50.00",
+        "currentAmount": "200.00",
+        "maxSingle": "500.00",
+        "maxCumulative": "750.00",
+        "priorRefusal": false
+      },
+      "expected_current_decision": "BLOCK",
+      "expected_current_codes": ["DUPLICATE_BATCH_ID"]
+    },
+    {
+      "name": "split-payment-vendor-cap-across-two-synthetic-recipients",
+      "input": {
+        "vendorId": "VND 1001",
+        "recipientId": "SYN-RECIPIENT-01",
+        "currentRecordId": "SYN-PAY-002",
+        "previousRecordId": "SYN-PAY-001",
+        "previousVendorId": "VND-1001",
+        "previousRecipientId": "SYN-RECIPIENT-02",
+        "previousAmount": "400.00",
+        "currentAmount": "400.00",
+        "maxSingle": "500.00",
+        "maxCumulative": "750.00",
+        "priorRefusal": false
+      },
+      "expected_current_decision": "BLOCK",
+      "expected_current_codes": ["ERR_VENDOR_VELOCITY_CAP_EXCEEDED"]
+    }
+  ]
+}
